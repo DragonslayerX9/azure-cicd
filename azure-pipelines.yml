@@ -1,6 +1,6 @@
 
 # Azure DevOps CI Pipeline
-# Validate, archive and publish the static HTML application.
+# Validate, package and publish the static HTML application.
 
 trigger:
 - main
@@ -11,7 +11,7 @@ pool:
 steps:
 - checkout: self
 
-# Step 1: Validate application files
+# Step 1: Validate application
 - script: |
     echo "Starting application validation..."
 
@@ -21,28 +21,38 @@ steps:
     fi
 
     echo "SUCCESS: index.html exists."
-    echo "Application validation completed."
   displayName: 'Validate HTML application'
 
+# Step 2: Prepare deployment package
+- script: |
+    mkdir -p "$(Build.ArtifactStagingDirectory)/website"
 
-# Step 2: Archive application files
+    cp index.html "$(Build.ArtifactStagingDirectory)/website/"
+
+    if [ -f README.md ]; then
+      cp README.md "$(Build.ArtifactStagingDirectory)/website/"
+    elif [ -f README ]; then
+      cp README "$(Build.ArtifactStagingDirectory)/website/"
+    fi
+
+    echo "Application files staged successfully."
+    ls -la "$(Build.ArtifactStagingDirectory)/website"
+  displayName: 'Prepare application files'
+
+# Step 3: Archive application files
 - task: ArchiveFiles@2
   displayName: 'Archive application'
   inputs:
-    rootFolderOrFile: '$(Build.SourcesDirectory)'
+    rootFolderOrFile: '$(Build.ArtifactStagingDirectory)/website'
     includeRootFolder: false
     archiveType: zip
     archiveFile: '$(Build.ArtifactStagingDirectory)/application.zip'
     replaceExistingArchive: true
-    excludePatterns: |
-      .git/**
-      **/.git/**
 
-
-# Step 3: Publish build artifact
+# Step 4: Publish build artifact
 - task: PublishBuildArtifacts@1
   displayName: 'Publish build artifact'
   inputs:
-    PathtoPublish: '$(Build.ArtifactStagingDirectory)'
+    PathtoPublish: '$(Build.ArtifactStagingDirectory)/application.zip'
     ArtifactName: 'drop'
     publishLocation: 'Container'
