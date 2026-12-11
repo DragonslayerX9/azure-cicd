@@ -24,6 +24,7 @@ steps:
     echo "Application validation completed."
   displayName: 'Validate HTML application'
 
+
 # Step 2: Archive application files
 - task: ArchiveFiles@2
   displayName: 'Archive application'
@@ -33,6 +34,10 @@ steps:
     archiveType: zip
     archiveFile: '$(Build.ArtifactStagingDirectory)/application.zip'
     replaceExistingArchive: true
+    excludePatterns: |
+      .git/**
+      **/.git/**
+
 
 # Step 3: Publish build artifact
 - task: PublishBuildArtifacts@1
