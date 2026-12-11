@@ -1,7 +1,6 @@
-# HTML
-# Archive your static HTML project and save it with the build record.
-# Add steps that build, run tests, deploy, and more:
-# https://aka.ms/yaml
+
+# Azure DevOps CI Pipeline
+# Validate, archive and publish the static HTML application.
 
 trigger:
 - main
@@ -10,8 +9,35 @@ pool:
   vmImage: ubuntu-latest
 
 steps:
+- checkout: self
+
+# Step 1: Validate application files
+- script: |
+    echo "Starting application validation..."
+
+    if [ ! -f "index.html" ]; then
+      echo "ERROR: index.html not found!"
+      exit 1
+    fi
+
+    echo "SUCCESS: index.html exists."
+    echo "Application validation completed."
+  displayName: 'Validate HTML application'
+
+# Step 2: Archive application files
 - task: ArchiveFiles@2
+  displayName: 'Archive application'
   inputs:
-    rootFolderOrFile: '$(build.sourcesDirectory)'
+    rootFolderOrFile: '$(Build.SourcesDirectory)'
     includeRootFolder: false
+    archiveType: zip
+    archiveFile: '$(Build.ArtifactStagingDirectory)/application.zip'
+    replaceExistingArchive: true
+
+# Step 3: Publish build artifact
 - task: PublishBuildArtifacts@1
+  displayName: 'Publish build artifact'
+  inputs:
+    PathtoPublish: '$(Build.ArtifactStagingDirectory)'
+    ArtifactName: 'drop'
+    publishLocation: 'Container'
